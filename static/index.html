@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>逗音无水印下载</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #333;
+      --accent: #fe2c55;
+      --accent2: #25f4ee;
+      --text: #f1f1f1;
+      --text-muted: #888;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    header h1 span { color: var(--accent); }
+    header p {
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--accent2); }
+    input[type="text"]::placeholder { color: var(--text-muted); }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 22px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-parse {
+      background: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .btn-download {
+      background: var(--accent2);
+      color: #000;
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      font-size: 1rem;
+    }
+    .btn-save {
+      background: #2ecc71;
+      color: #000;
+      width: 100%;
+      margin-top: 10px;
+      padding: 14px;
+      font-size: 1rem;
+    }
+
+    /* 错误提示 */
+    .error-box {
+      display: none;
+      margin-top: 16px;
+      background: rgba(254, 44, 85, 0.12);
+      border: 1px solid rgba(254, 44, 85, 0.4);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.875rem;
+      color: #ff6b6b;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .error-box.visible { display: block; }
+
+    /* 视频信息卡 */
+    .video-info {
+      display: none;
+      margin-top: 20px;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .video-info.visible { display: flex; }
+
+    .video-info img {
+      width: 100px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--surface2);
+      flex-shrink: 0;
+    }
+    .video-meta { flex: 1; min-width: 0; }
+    .video-meta .vtitle {
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+    .video-meta .vauthor {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .video-meta .vid {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    /* 进度条区域 */
+    .progress-area {
+      display: none;
+      margin-top: 16px;
+    }
+    .progress-area.visible { display: block; }
+
+    .progress-bar-wrap {
+      background: var(--surface2);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* 完成区域 */
+    .done-area {
+      display: none;
+      margin-top: 10px;
+      background: rgba(37, 244, 238, 0.08);
+      border: 1px solid rgba(37, 244, 238, 0.3);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.875rem;
+      color: var(--accent2);
+    }
+    .done-area.visible { display: block; }
+
+    footer {
+      margin-top: 40px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.8;
+      max-width: 520px;
+    }
+    footer a { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>逗音<span>无水印</span>下载</h1>
+  <p>粘贴分享链接，解析后一键保存到服务器，再下载到本地</p>
+</header>
+
+<div class="card">
+  <!-- 输入区 -->
+  <div class="input-row">
+    <input
+      type="text"
+      id="urlInput"
+      placeholder="粘贴逗音分享链接，如 https://v.douyin.com/xxxxx/"
+      autocomplete="off"
+    />
+    <button class="btn-parse" id="parseBtn" onclick="handleParse()">解析</button>
+  </div>
+
+  <!-- 错误提示 -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- 视频信息 -->
+  <div class="video-info" id="videoInfo">
+    <img id="coverImg" src="" alt="封面" />
+    <div class="video-meta">
+      <div class="vtitle" id="videoTitle"></div>
+      <div class="vauthor" id="videoAuthor"></div>
+      <div class="vid" id="videoId"></div>
+      <button class="btn-download" id="downloadBtn" onclick="handleDownload()">
+        下载到服务器
+      </button>
+    </div>
+  </div>
+
+  <!-- 进度条 -->
+  <div class="progress-area" id="progressArea">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">准备中…</div>
+  </div>
+
+  <!-- 完成后的保存按钮 -->
+  <div class="done-area" id="doneArea">
+    已下载到服务器 ✓
+  </div>
+  <button class="btn-save" id="saveBtn" style="display:none" onclick="handleSave()">
+    点击保存到本地
+  </button>
+</div>
+
+<footer>
+  ⚠️ 使用须知：本工具仅限个人下载自己有权访问的公开内容，不得用于商业用途或批量采集。<br/>
+  请遵守《逗音用户服务协议》及相关法律法规，下载内容请勿二次传播或用于商业用途。
+</footer>
+
+<script>
+  // ─── 状态 ───────────────────────────────────────────────────────────────
+  let currentVideo = null;   // ParseResponse.data
+  let savedFilename = null;  // 服务器上的文件名
+
+  // ─── DOM 辅助 ────────────────────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  function showError(msg) {
+    $('errorBox').textContent = msg;
+    $('errorBox').classList.add('visible');
+  }
+  function clearError() {
+    $('errorBox').classList.remove('visible');
+    $('errorBox').textContent = '';
+  }
+  function showVideoInfo(info) {
+    $('coverImg').src = info.cover_url || '';
+    $('videoTitle').textContent = info.title || '（无标题）';
+    $('videoAuthor').textContent = `@${info.author}`;
+    $('videoId').textContent = `aweme_id: ${info.aweme_id}`;
+    $('videoInfo').classList.add('visible');
+  }
+  function resetDownloadArea() {
+    $('progressArea').classList.remove('visible');
+    $('doneArea').classList.remove('visible');
+    $('saveBtn').style.display = 'none';
+    $('progressFill').style.width = '0%';
+    $('progressLabel').textContent = '准备中…';
+    savedFilename = null;
+  }
+
+  // ─── 解析 ────────────────────────────────────────────────────────────────
+  async function handleParse() {
+    const url = $('urlInput').value.trim();
+    if (!url) { showError('请先粘贴逗音分享链接'); return; }
+
+    clearError();
+    $('videoInfo').classList.remove('visible');
+    resetDownloadArea();
+    currentVideo = null;
+
+    const btn = $('parseBtn');
+    btn.disabled = true;
+    btn.textContent = '解析中…';
+
+    try {
+      const res = await fetch('/api/parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        showError(data.error || '解析失败，请检查链接是否有效');
+        return;
+      }
+
+      currentVideo = data.data;
+      showVideoInfo(currentVideo);
+    } catch (e) {
+      showError(`网络错误：${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '解析';
+    }
+  }
+
+  // ─── 下载到服务器（SSE 进度流） ──────────────────────────────────────────
+  async function handleDownload() {
+    if (!currentVideo) return;
+
+    clearError();
+    resetDownloadArea();
+
+    const btn = $('downloadBtn');
+    btn.disabled = true;
+    btn.textContent = '下载中…';
+    $('progressArea').classList.add('visible');
+
+    try {
+      const res = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          play_url: currentVideo.play_url,
+          aweme_id: currentVideo.aweme_id,
+          title: currentVideo.title,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      // 手动读取 SSE 流（POST 不能用 EventSource）
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();  // 最后一个可能不完整，留给下次拼接
+
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const raw = line.slice(5).trim();
+          if (!raw) continue;
+
+          let evt;
+          try { evt = JSON.parse(raw); } catch { continue; }
+
+          handleSSEEvent(evt);
+        }
+      }
+    } catch (e) {
+      showError(`请求失败：${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '下载到服务器';
+    }
+  }
+
+  function handleSSEEvent(evt) {
+    if (evt.type === 'progress') {
+      const pct = evt.total > 0 ? evt.percent : null;
+      if (pct !== null) {
+        $('progressFill').style.width = pct + '%';
+        $('progressLabel').textContent =
+          `${pct.toFixed(1)}%  ${formatBytes(evt.downloaded)} / ${formatBytes(evt.total)}`;
+      } else {
+        $('progressLabel').textContent = `已下载 ${formatBytes(evt.downloaded)}…`;
+      }
+    } else if (evt.type === 'done') {
+      savedFilename = evt.filename;
+      $('progressFill').style.width = '100%';
+      $('progressLabel').textContent = '100%  完成';
+      $('doneArea').classList.add('visible');
+      $('saveBtn').style.display = 'block';
+      $('saveBtn').textContent = `点击保存到本地：${evt.filename}`;
+    } else if (evt.type === 'error') {
+      $('progressArea').classList.remove('visible');
+      showError(evt.message || '下载失败');
+    }
+  }
+
+  // ─── 保存到本地 ──────────────────────────────────────────────────────────
+  function handleSave() {
+    if (!savedFilename) return;
+    // 通过创建隐藏 <a download> 触发浏览器下载
+    const a = document.createElement('a');
+    a.href = `/api/file/${encodeURIComponent(savedFilename)}`;
+    a.download = savedFilename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  // ─── 回车触发解析 ────────────────────────────────────────────────────────
+  $('urlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleParse();
+  });
+
+  // ─── 工具函数 ────────────────────────────────────────────────────────────
+  function formatBytes(bytes) {
+    if (!bytes) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let i = 0;
+    while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+    return `${bytes.toFixed(1)} ${units[i]}`;
+  }
+</script>
+</body>
+</html>
